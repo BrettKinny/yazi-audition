@@ -76,9 +76,10 @@ In `keymap.toml`, add these to `[mgr] prepend_keymap` (change keys to taste):
 
 - **Play:** hover an audio file and press `Ctrl+p`. Press it again on the same
   file to pause or resume; press it on another file to switch to that one.
-- **Play as you move:** press `M` and every audio file the cursor lands on starts
-  playing, which makes comparing takes quick. An **AUTO** tag shows in the status
-  bar. Press `M` again to turn it off and stop.
+- **Play as you move:** press `Shift+m` (`M` in the keymap) and every audio file
+  the cursor lands on starts playing, which makes comparing takes quick. An
+  **AUTO** tag shows in the status bar. Press `Shift+m` again to turn it off and
+  stop.
 - **Jump:** `'` is a prefix: press it, then a digit. `' 5` jumps to the middle of
   the track, `' 0` to the start. The waveform's gridlines mark the same points.
 - **Seek, loop, volume, stop:** see the keymap above.

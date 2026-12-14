@@ -4,16 +4,17 @@
 --- Needs ffmpeg/ffprobe on PATH and a terminal that can show images.
 local M = {}
 
--- Two columns, key then action, like the details table above it. Each entry is
--- { key, action }; a plain string is shown as a whole line.
+-- Two columns, key then action, like the details table above it. Keys are
+-- written as typed: lowercase letters, with Shift spelled out where it's needed.
+-- Each entry is { key, action }; a plain string is shown as a whole line.
 local DEFAULT_HINT = {
-  { "Ctrl+P", "play / pause" },
-  { "Ctrl+X", "stop" },
-  { "M", "play as you move" },
+  { "Ctrl+p", "play / pause" },
+  { "Ctrl+x", "stop" },
+  { "Shift+m", "play as you move" },
   { "Shift+← →", "back / forward 10s" },
   { "Ctrl+← →", "back / forward 30s" },
   { "' then 0–9", "jump to 0–90%" },
-  { "' then L", "loop on / off" },
+  { "' then l", "loop on / off" },
   { "' then = / -", "volume up / down" },
 }
 
