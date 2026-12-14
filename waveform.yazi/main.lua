@@ -4,13 +4,17 @@
 --- Needs ffmpeg/ffprobe on PATH and a terminal that can show images.
 local M = {}
 
--- Short lines, so the hint fits a narrow preview pane.
+-- Two columns, key then action, like the details table above it. Each entry is
+-- { key, action }; a plain string is shown as a whole line.
 local DEFAULT_HINT = {
-  "^p play/pause · ^x stop",
-  "M play as you move",
-  "⇧←/→ ±10s · ^←/→ ±30s",
-  "' then 0-9: jump to 0-90%",
-  "'l loop · '= '- volume",
+  { "Ctrl+P", "play / pause" },
+  { "Ctrl+X", "stop" },
+  { "M", "play as you move" },
+  { "Shift+← →", "back / forward 10s" },
+  { "Ctrl+← →", "back / forward 30s" },
+  { "' then 0–9", "jump to 0–90%" },
+  { "' then L", "loop on / off" },
+  { "' then = / -", "volume up / down" },
 }
 
 function M:setup(opts)
@@ -111,9 +115,21 @@ function M:peek(job)
   end
   if #o.hint > 0 then
     local hint = ui.Style():fg("darkgray")
+    local width = 0 -- key column width, in characters (keys contain arrows)
+    for _, h in ipairs(o.hint) do
+      if type(h) == "table" then width = math.max(width, utf8.len(h[1]) or #h[1]) end
+    end
     lines[#lines + 1] = ui.Line("")
     for _, h in ipairs(o.hint) do
-      lines[#lines + 1] = ui.Line(ui.Span(h):style(hint))
+      if type(h) == "table" then
+        local pad = string.rep(" ", width + 2 - (utf8.len(h[1]) or #h[1]))
+        lines[#lines + 1] = ui.Line {
+          ui.Span(h[1] .. pad):style(key_style),
+          ui.Span(h[2] or ""):style(hint),
+        }
+      else
+        lines[#lines + 1] = ui.Line(ui.Span(tostring(h)):style(hint))
+      end
     end
   end
 

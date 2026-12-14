@@ -99,7 +99,19 @@ require("audition"):setup {
 
 require("waveform"):setup {
   color = "0x7aa2f7",   -- waveform colour (ffmpeg colour syntax)
-  hint = nil,           -- list of lines under the details; false hides the hint
+  hint = nil,           -- key hint under the details; false hides it
+}
+```
+
+`hint` is a list of `{ key, action }` pairs shown as two columns (plain strings
+are shown as whole lines). Set it to match your own keys if you remap them:
+
+```lua
+require("waveform"):setup {
+  hint = {
+    { "Space", "play / pause" },
+    { "g 0–9", "jump to 0–90%" },
+  },
 }
 ```
 
