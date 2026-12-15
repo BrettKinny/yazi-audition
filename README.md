@@ -5,7 +5,7 @@ play, pause, seek and jump around the file under the cursor in a background
 [mpv](https://mpv.io), with a waveform preview and a now-playing readout in the
 status bar. Built for working through sample libraries and long recordings.
 
-![yazi-audition](assets/screenshot.png)
+![yazi-audition demo: playing, jumping and play-as-you-move with the waveform preview](demo/demo-foot.gif)
 
 Two plugins live in this repo, and you can install either on its own:
 
