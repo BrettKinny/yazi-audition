@@ -100,11 +100,11 @@ local function waveform(job, cache, color)
 	return fs.rename(Url(part), cache)
 end
 
-local function details(job, o)
-	local key_style = ui.Style():fg("blue")
-	local val_style = ui.Style():fg("yellow")
-	local hint_style = ui.Style():fg("darkgray")
-
+-- Runs ffprobe once and keeps the plain results; build_lines turns them into
+-- UI elements. The split matters: ui.Text and ui.Line take (consume) the
+-- userdata they are given, so a table of Lines can only ever be passed to one
+-- of them, and peek shows its text more than once per file.
+local function details(job)
 	local out, err = Command("ffprobe")
 		:arg({ "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", tostring(job.file.url) })
 		:stdout(Command.PIPED)
@@ -120,24 +120,36 @@ local function details(job, o)
 
 	local ext = (job.file.name:match("%.([^.]+)$") or ""):upper()
 	local codec = st.codec_name and st.codec_name:gsub("^pcm_.*", "pcm") or nil
-	local rows = {
-		{ "Title", tag("title") }, { "Artist", tag("artist") }, { "Album", tag("album") },
-		{ "Duration", fmt.duration and fmt_dur(fmt.duration) },
-		{ "Codec", codec },
-		{ "Bitrate", fmt_rate(fmt.bit_rate) },
-		{ "Sample Rate", st.sample_rate and string.format("%g kHz", tonumber(st.sample_rate) / 1000) },
-		{ "Channels", channels(st.channels) },
-		{ "File Size", fmt_size(stat_of(job.file).len) },
+	return {
+		out = out,
+		err = err,
+		ext = ext,
+		rows = {
+			{ "Title", tag("title") }, { "Artist", tag("artist") }, { "Album", tag("album") },
+			{ "Duration", fmt.duration and fmt_dur(fmt.duration) },
+			{ "Codec", codec },
+			{ "Bitrate", fmt_rate(fmt.bit_rate) },
+			{ "Sample Rate", st.sample_rate and string.format("%g kHz", tonumber(st.sample_rate) / 1000) },
+			{ "Channels", channels(st.channels) },
+			{ "File Size", fmt_size(stat_of(job.file).len) },
+		},
 	}
+end
+
+-- Fresh UI elements on every call; see the note above details.
+local function build_lines(info, hint, wave_err)
+	local key_style = ui.Style():fg("blue")
+	local val_style = ui.Style():fg("yellow")
+	local hint_style = ui.Style():fg("darkgray")
 
 	local lines = {
-		ui.Line { ui.Span("Audio"):style(ui.Style():fg("blue"):bold()), ui.Span("  " .. ext .. " audio"):style(key_style) },
+		ui.Line { ui.Span("Audio"):style(ui.Style():fg("blue"):bold()), ui.Span("  " .. info.ext .. " audio"):style(key_style) },
 		ui.Line(ui.Span("Details"):style(key_style)),
 	}
-	if not out then
-		lines[#lines + 1] = ui.Line(ui.Span("ffprobe not found: " .. tostring(err)):style(ui.Style():fg("red")))
+	if not info.out then
+		lines[#lines + 1] = ui.Line(ui.Span("ffprobe not found: " .. tostring(info.err)):style(ui.Style():fg("red")))
 	end
-	for _, r in ipairs(rows) do
+	for _, r in ipairs(info.rows) do
 		if r[2] and r[2] ~= "" then
 			lines[#lines + 1] = ui.Line {
 				ui.Span(string.format("%-14s", r[1])):style(key_style),
@@ -146,13 +158,13 @@ local function details(job, o)
 		end
 	end
 
-	if #o.hint > 0 then
+	if #hint > 0 then
 		local width = 0 -- key column width, in characters (keys contain arrows)
-		for _, h in ipairs(o.hint) do
+		for _, h in ipairs(hint) do
 			if type(h) == "table" then width = math.max(width, utf8.len(h[1]) or #h[1]) end
 		end
 		lines[#lines + 1] = ui.Line("")
-		for _, h in ipairs(o.hint) do
+		for _, h in ipairs(hint) do
 			if type(h) == "table" then
 				local pad = string.rep(" ", width + 2 - (utf8.len(h[1]) or #h[1]))
 				lines[#lines + 1] = ui.Line {
@@ -164,13 +176,18 @@ local function details(job, o)
 			end
 		end
 	end
+
+	if wave_err then
+		lines[#lines + 1] = ui.Line("")
+		lines[#lines + 1] = ui.Line(ui.Span(wave_err):style(ui.Style():fg("red")))
+	end
 	return lines
 end
 
-local function show_text(job, lines, top)
+local function show_text(job, info, hint, top, wave_err)
 	local a = job.area
 	top = math.min(top, a.h)
-	ya.preview_widget(job, ui.Text(lines):area(ui.Rect { x = a.x, y = a.y + top, w = a.w, h = a.h - top }))
+	ya.preview_widget(job, ui.Text(build_lines(info, hint, wave_err)):area(ui.Rect { x = a.x, y = a.y + top, w = a.w, h = a.h - top }))
 end
 
 -- Rows the waveform (1600x300) should take at this width, from the terminal's cell
@@ -183,29 +200,26 @@ end
 
 function M:peek(job)
 	local o = get_opts()
-	local lines = details(job, o)
+	local info = details(job)
 	local a = job.area
 	local cache = ya.file_cache(job)
-	if not cache then return show_text(job, lines, 0) end
+	if not cache then return show_text(job, info, o.hint, 0) end
 
 	-- Text first, so it shows while a new waveform is drawn: at the top while
 	-- ffmpeg runs, then under where the image will go. image_show can take a while
 	-- (or never draw, without image support), so the text never waits for it; once
-	-- it returns, the text moves to just under the image it actually drew.
+	-- it returns, the text moves to just under the image it actually drew. Each
+	-- show_text builds its own elements: ui.Text consumes what it is given.
 	local max_h = math.max(1, math.min(9, a.h // 3))
-	if not cached(cache) then show_text(job, lines, 0) end
+	if not cached(cache) then show_text(job, info, o.hint, 0) end
 	local ok, err = waveform(job, cache, o.color)
-	if err then
-		lines[#lines + 1] = ui.Line("")
-		lines[#lines + 1] = ui.Line(ui.Span(err):style(ui.Style():fg("red")))
-	end
-	if not ok then return show_text(job, lines, 0) end
+	if not ok then return show_text(job, info, o.hint, 0, err) end
 
 	local guess = guess_rows(a, max_h) + 1
-	show_text(job, lines, guess)
+	show_text(job, info, o.hint, guess)
 	local shown = ya.image_show(cache, ui.Rect { x = a.x, y = a.y, w = a.w, h = max_h })
 	local top = shown and shown.y - a.y + shown.h + 1 or 0
-	if top ~= guess then show_text(job, lines, top) end
+	if top ~= guess then show_text(job, info, o.hint, top) end
 end
 
 function M:seek() end
