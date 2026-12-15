@@ -8,4 +8,4 @@ Linux, macOS and Windows.
 ya pkg add BrettKinny/yazi-audition:audition
 ```
 
-Setup, keymap and options: see the [repository README](https://github.com/BrettKinny/yazi-audition#readme).
+Requires mpv, and yazi's `ya` on PATH. Setup, keymap and options: see the [repository README](https://github.com/BrettKinny/yazi-audition#readme).
