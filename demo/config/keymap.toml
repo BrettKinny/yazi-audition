@@ -1,0 +1,13 @@
+[mgr]
+prepend_keymap = [
+  { on = "<C-p>",      run = "plugin audition -- play",     desc = "Audition: play hovered / pause" },
+  { on = "<C-x>",      run = "plugin audition -- stop",     desc = "Audition: stop" },
+  { on = "M",          run = "plugin audition -- auto",     desc = "Audition: play as you move" },
+  { on = "<S-Left>",   run = "plugin audition -- rew 10",   desc = "Audition: back 10s" },
+  { on = "<S-Right>",  run = "plugin audition -- ff 10",    desc = "Audition: forward 10s" },
+  { on = [ "'", "0" ], run = "plugin audition -- jump 0",   desc = "Audition: jump to start" },
+  { on = [ "'", "2" ], run = "plugin audition -- jump 20",  desc = "Audition: jump to 20%" },
+  { on = [ "'", "5" ], run = "plugin audition -- jump 50",  desc = "Audition: jump to 50%" },
+  { on = [ "'", "8" ], run = "plugin audition -- jump 80",  desc = "Audition: jump to 80%" },
+  { on = [ "'", "l" ], run = "plugin audition -- loop",     desc = "Audition: toggle loop" },
+]
